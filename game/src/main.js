@@ -7,7 +7,10 @@
 // scene instead of running the loop, paints it twice and sets window.__shotReady.
 import { BEST_KEY, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { autopilot, createWorld, EVENT_ESCAPED, EVENT_FEATHER, EVENT_HIT, EVENT_OVER, EVENT_PICKUP } from './world.js';
+import {
+  autopilot, createWorld, EVENT_ESCAPED, EVENT_FEATHER, EVENT_HIDE, EVENT_HIT,
+  EVENT_OVER, EVENT_PICKUP, EVENT_RUSH, EVENT_STAGE,
+} from './world.js';
 import { createAudio } from './audio.js';
 import { ACTION_CONFIRM_KEYS, createInput } from './input.js';
 import {
@@ -70,14 +73,16 @@ function runGame() {
   let accumulator = 0;
   let last = performance.now();
   let attractReset = 0;
+  let lastFarmerMode = 'chase';
 
   function startRun() {
     world.reset();
     screen = SCREEN_PLAY;
     isNewBest = false;
+    lastFarmerMode = 'chase';
     audio.unlock();
     audio.gobble();
-    status.textContent = 'Giblet is running! Jump the hurdles, duck the knives, reach the forest.';
+    status.textContent = 'Giblet is running! Jump the hurdles, duck the knives, hide in the haystacks, reach the forest.';
   }
 
   function endRun(escaped) {
@@ -100,10 +105,20 @@ function runGame() {
       jump: snapshot.jump,
       jumpHeld: snapshot.jumpHeld,
       duck: snapshot.duck,
+      hide: snapshot.duck,
     });
     if (events & EVENT_PICKUP) audio.pickup(world.state.combo);
     if (events & EVENT_FEATHER) audio.feather();
     if (events & EVENT_HIT) audio.stumble();
+    if (events & EVENT_STAGE) audio.stage();
+    if (events & EVENT_RUSH) audio.rush();
+    if (events & EVENT_HIDE) audio.hide();
+    // The farmer's mood has a sound of its own.
+    if (world.state.farmerMode !== lastFarmerMode) {
+      if (world.state.farmerMode === 'search') audio.search();
+      else if (world.state.farmerMode === 'lunge') audio.lunge();
+      lastFarmerMode = world.state.farmerMode;
+    }
     if (events & EVENT_OVER) endRun(false);
     else if (events & EVENT_ESCAPED) endRun(true);
   }

@@ -1,9 +1,11 @@
 // All sound is synthesised with WebAudio: no audio files, no network. A tiny original
-// banjo-ish pluck loop plays while running, and short blips mark jumps, corn, stumbles and
-// the escape fanfare. Audio starts only after the first user gesture (browser rule).
+// banjo-ish pluck loop plays while running, and short blips mark jumps, corn, stumbles,
+// the farmer's search and lunge, hiding, stage changes and the escape fanfare. Audio
+// starts only after the first user gesture (browser rule).
 const NOTE = {
   C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.0, A4: 440.0, C5: 523.25,
   D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0, E3: 164.81, G3: 196.0,
+  B3: 246.94, F4: 349.23,
 };
 
 /** An original 8-bar plucky melody (C major pentatonic), one note per beat, looped. */
@@ -15,6 +17,10 @@ const MELODY = [
 ];
 /** A low root note under each bar: C, F, G, C. */
 const BASS = ['C4', 'C4', 'C4', 'C4', 'E4', 'E4', 'E4', 'E4', 'G4', 'G4', 'G4', 'G4', 'C4', 'C4', 'G3', 'C4'];
+/** A sneaky two-note figure when the farmer starts searching. */
+const SEARCH_NOTES = ['B3', 'G3', 'B3', 'E3'];
+/** A rising jingle when a new stage opens. */
+const STAGE_NOTES = ['C4', 'E4', 'G4', 'C5'];
 
 export function createAudio() {
   let context = null;
@@ -91,6 +97,25 @@ export function createAudio() {
     source.start(start);
   }
 
+  function rustle(start) {
+    if (!context) return;
+    const length = Math.floor(context.sampleRate * 0.22);
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length) * 0.5;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 2400;
+    const gain = context.createGain();
+    gain.gain.value = 0.35;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    source.start(start);
+  }
+
   function scheduleBeat() {
     if (!context || muted) return;
     const now = context.currentTime + 0.05;
@@ -140,6 +165,34 @@ export function createAudio() {
       if (!context || muted) return;
       thud(context.currentTime);
       tone(180, context.currentTime, 0.3, 'sawtooth', 0.2, 70);
+    },
+    /** The farmer stops and looks around: two sneaky low notes. */
+    search() {
+      if (!context || muted) return;
+      const now = context.currentTime;
+      SEARCH_NOTES.forEach((name, i) => tone(NOTE[name], now + i * 0.14, 0.14, 'triangle', 0.2));
+    },
+    /** The farmer lunges: a rising whoosh. */
+    lunge() {
+      if (!context || muted) return;
+      tone(140, context.currentTime, 0.35, 'sawtooth', 0.18, 520);
+    },
+    /** The turkey ducks into a haystack: a soft rustle. */
+    hide() {
+      if (!context || muted) return;
+      rustle(context.currentTime);
+    },
+    /** A new stage opens: a rising four-note jingle. */
+    stage() {
+      if (!context || muted) return;
+      const now = context.currentTime;
+      STAGE_NOTES.forEach((name, i) => tone(NOTE[name], now + i * 0.11, 0.2, 'triangle', 0.26));
+    },
+    /** FEAST RUSH: a quick bright fanfare. */
+    rush() {
+      if (!context || muted) return;
+      const now = context.currentTime;
+      ['E5', 'G5', 'A5', 'C5'].forEach((name, i) => tone(NOTE[name], now + i * 0.09, 0.16, 'triangle', 0.26));
     },
     caught() {
       if (!context || muted) return;

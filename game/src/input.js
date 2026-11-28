@@ -1,6 +1,7 @@
 // Keyboard and mouse input. Each frame main.js calls read(), which returns the edges
 // pressed since the last call (jump, confirm, pause, mute, restart, click) plus the
 // held states (jumpHeld, duck). Edges are cleared on read so one press fires once.
+// Ducking beside a haystack hides the turkey — the world reads the same held Down key.
 export const ACTION_JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'];
 export const ACTION_DUCK_KEYS = ['ArrowDown', 'KeyS'];
 export const ACTION_CONFIRM_KEYS = ['Enter', 'Space'];
